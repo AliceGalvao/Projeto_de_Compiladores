@@ -66,7 +66,7 @@ Abra no Google Colab o projeto e clique em 'executar tudo', todas as etapas do c
 
 # Exemplos de programas
 
-> [Exemplo 1]
+[Exemplo 1] rede do projeto de Redes 2: exemplo padrão
 >bloco 192.168.8.0/21
 >
 >servidor DHCP em R1 Gig0/0
@@ -87,3 +87,30 @@ Abra no Google Colab o projeto e clique em 'executar tudo', todas as etapas do c
 >link R1 Se0/1/1 - R5 Se0/0/0
 >link R2 Se0/0/1 - R3 Se0/0/1
 
+[Exemplo 2] escritório com um único roteador: para testar a remoção do RIP já que não há enlaces com outros roteadores
+>bloco 10.10.0.0/22
+>
+>servidor SRV em Matriz Gig0/1
+>
+>roteador Matriz Gig0/0 {
+>    vlan Vendas     10 hosts 120
+>    vlan Convidados 99 hosts 60
+>    vlan RH         20 hosts 30
+>}
+
+[Exemplo 3] erros detectados pelo compilador: semântico (1) e sintático (2)
+
+(1)
+>bloco 192.168.8.0/21
+>roteador R4 Gig0/0 {
+>    vlan Visitantes  1  hosts 200
+>    vlan Operacional 20 hosts 100
+>    vlan Diretoria   20 hosts 25
+>}
+>link R1 Se0/0/0 - R4 Se0/0/0
+>link R1 Se0/0/0 - R2 Se0/0/0
+
+(2)
+
+>bloco 192.168.8.0/21
+>roteador R4 { vlan Visitantes 10 hosts 200 }
