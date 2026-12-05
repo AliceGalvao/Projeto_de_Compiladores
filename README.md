@@ -16,6 +16,74 @@ DHCP Relay: adiciona o ip helper-address apontando para o servidor em cada subin
 RIPv2: gera o bloco router rip de cada roteador com as redes certas e as LANs como passive-interface.
 A linguagem previne a ocorrência de erros que comumente ocorrem configurando manualmente: máscaras calculadas erradas, sub-redes/interfaces/VLANs repetidas. Esses problemas são detectados pela análise semântica. Descrevemos a rede em X linhas e geramos toda a configuração dos roteadores, pronta para colar no terminal do Cisco Packet Tracer.
 
-descrição informal da linguagem
-guia de como executar o compilador
-exemplos de programas.
+# descrição informal da linguagem
+
+Partes do Compilador: gramática, análise léxica e sintática, análise semântica, cálculo do VLSM, geração de código e otimização
+
+*Gramática*
+
+- bloco REDE: bloco de endereços de onde saem todas as sub-redes.
+- servidor NOME em ROTEADOR INTERFACE: servidor DHCP ligado a um roteador.
+- roteador NOME INTERFACE { vlan ... }: roteador com Router-on-a-Stick, uma subinterface por VLAN.
+- vlan NOME ID hosts N: VLAN e quantos hosts ela precisa.
+- link R1 INTERFACE - R2 INTERFACE: enlace ponto a ponto entre dois roteadores.
+
+*Análise léxica e sintática*
+o Lark lê o programa com a gramática acima e gera a árvore sintática. Erros de sintaxe são informados com linha e coluna.
+
+*Análise semântica*
+
+Nela percorremos a árvore e verificamos:
+- se existe exatamente um bloco;
+- se algum roteador foi declarado mais de uma vez;
+- se alguma interface foi usada duas vezes no mesmo roteador;
+- se há VLAN com ID repetido ou com nome repetido no mesmo roteador;
+- se a VLAN 1 foi usada (não pode ser usada pois é a nativa);
+- se o bloco comporta todas as sub-redes.
+
+*Cálculo do VLSM*
+
+Para cada VLAN, servidor e enlace, calcula a menor máscara que comporta os hosts e aloca os endereços no bloco.
+
+*Geração de código*
+
+Percorre a árvore e gera os comandos Cisco IOS de cada roteador: interfaces, subinterfaces dot1Q, ip helper-address e RIPv2.
+
+*Otimização*
+
+- Ordem de alocação do VLSM: alocar as sub-redes na ordem em que foram escritas cria buracos no bloco. O otimizador reordena da maior para a menor e informa quantos endereços foram economizados.
+- Eliminação de código morto: se um roteador não tem nenhuma interface ativa no RIP (todas são LANs passivas), ele não tem vizinhos, e o bloco router rip é removido.
+
+A saída do compilador vai conter:
+
+- a tabela VLSM (sub-rede e máscara de cada VLAN, servidor e enlace);
+- os comandos de cada roteador, de enable até write memory;
+- os dados dos pools DHCP (gateway, primeiro endereço e máscara de cada VLAN), para configurar o servidor.
+
+*Guia de como executar o compilador*
+
+Abra no Google Colab o projeto e clique em 'executar tudo', todas as etapas do compilador vão rodar e também os exemplos já prontos. Caso queira utilizar o compilador chame a função compila e preencha o parametro dela com as informações da rede respeitando a gramática descrita.
+
+# Exemplos de programas
+
+> [Exemplo 1]
+>bloco 192.168.8.0/21
+>
+>servidor DHCP em R1 Gig0/0
+>
+>roteador R4 Gig0/0 {
+>    vlan Visitantes  10 hosts 200
+>    vlan Operacional 20 hosts 100
+>}
+>
+>roteador R5 Gig0/0 {
+>    vlan Diretoria 10 hosts 25
+>    vlan TI        20 hosts 50
+>}
+>
+>link R1 Se0/0/1 - R3 Se0/0/0
+>link R1 Se0/0/0 - R2 Se0/0/0
+>link R1 Se0/1/0 - R4 Se0/0/0
+>link R1 Se0/1/1 - R5 Se0/0/0
+>link R2 Se0/0/1 - R3 Se0/0/1
+
